@@ -5,6 +5,7 @@ import errno
 import ipaddress
 import random
 import socket
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -18,6 +19,9 @@ UDP_WORKERS = 4
 # Plusieurs machines sont analysées à la fois. macOS n'autorise que 256 fichiers ouverts par
 # programme : ce compteur commun garantit de rester en dessous.
 _CONNECTIONS = threading.BoundedSemaphore(WORKERS)
+# Windows réessaie pendant environ 2 secondes avant d'admettre qu'un port est fermé. Avec une
+# attente plus courte, ce port fermé passerait pour filtré.
+MIN_CONNECT_TIMEOUT = 3 if sys.platform == "win32" else 0
 # Ports testés pour savoir si une machine est allumée quand on n'est pas root.
 PROBE_PORTS = (80, 443, 22, 445, 53, 8080, 3306, 62078)
 
@@ -38,7 +42,7 @@ def _nothing(_count=1):
 def connect_port(ip, port, timeout):
     """TCP connect : on établit une vraie connexion, comme un navigateur."""
     with _CONNECTIONS, socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(timeout)
+        sock.settimeout(max(timeout, MIN_CONNECT_TIMEOUT))
         try:
             sock.connect((ip, port))
             return PortResult(port, OPEN, reason="SYN-ACK reçu")
