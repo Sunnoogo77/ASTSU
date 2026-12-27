@@ -107,8 +107,10 @@ def scan_host(target, options, ports=None, services=False, system=False):
     if services or system:
         if not host.hostname:
             host.hostname = scanner.reverse_names([ip]).get(ip, "")
+    if services or system or host.open_ports:
         device_profile.classify(host)
         ui.host_sheet(host)
+        ui.service_gallery(host)
 
     ui.port_table(host.ports, explain=not options.brief)
     if system:
@@ -221,9 +223,12 @@ def scan_network(target, options, full=False):
     if full:
         with ui.progress_bar() as progress:
             task = progress.add_task("Identification", total=len(hosts))
-            with ThreadPoolExecutor(8) as pool:
+            pool = ThreadPoolExecutor(8)
+            try:
                 for _ in pool.map(lambda h: _profile(h, options), hosts):
                     progress.advance(task)
+            finally:  # sur Ctrl+C, ne pas attendre les machines qui restent
+                pool.shutdown(cancel_futures=True)
     for host in hosts:
         device_profile.classify(host)
 
@@ -249,6 +254,7 @@ def show_network(hosts, net, options, full, used=""):
     if used:
         ui.lesson_box("Comprendre ce résultat", how[used])
     if full:
+        ui.request_path(hosts)
         exposed = [f"{h.ip} ({device_profile.CATEGORIES[h.category]})" for h in hosts
                    if any(p.port == 23 or p.kind == "bdd" for p in h.open_ports)]
         if exposed:
@@ -275,6 +281,7 @@ def explore(hosts):
             continue
         host = hosts[int(answer) - 1]
         ui.host_sheet(host)
+        ui.service_gallery(host)
         if host.ports:
             ui.port_table(host.ports)
             ui.explain_ports(host, host.ports, "scan connect sur les ports courants.")

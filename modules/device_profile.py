@@ -28,6 +28,22 @@ CATEGORIES = {
     "inconnu": "Appareil non identifié",
 }
 
+# Famille de service -> dessin qui la représente.
+SERVICE_CATEGORY = {"web": "web", "api": "api", "bdd": "bdd", "mail": "mail",
+                    "fichiers": "fichiers", "partage": "fichiers", "impression": "imprimante",
+                    "camera": "camera", "iot": "iot"}
+
+
+def service_categories(host):
+    """Associe chaque catégorie de service proposée par la machine à ses ports."""
+    offered = {}
+    for result in host.open_ports:
+        kind = result.kind or port_info(result.port, result.proto).kind
+        if kind in SERVICE_CATEGORY:
+            offered.setdefault(SERVICE_CATEGORY[kind], []).append(result.port)
+    return offered
+
+
 # (motif dans le nom de machine, catégorie). Un nom se change : indice moyen.
 NAME_HINTS = [
     (r"iphone|ipad", "iphone"), (r"android|pixel|galaxy|redmi", "android"),

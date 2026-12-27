@@ -61,7 +61,7 @@ Lance `astsu` sans option pour ouvrir le menu, ou suis ce parcours :
 | 5 | `astsu -F` | Scanner ce réseau et identifier chaque appareil |
 | 6 | `astsu --quiz` | Vérifier ce que tu as retenu |
 
-Après un scan de réseau, tape le numéro d'une machine pour ouvrir sa fiche :
+Après un scan de réseau, ASTSU montre aussi comment les machines travaillent sans doute ensemble (site web, API, base de données). Tape ensuite le numéro d'une machine pour ouvrir sa fiche :
 
 ![Fiche détaillée d'une base de données](.img/demo-fiche.png)
 

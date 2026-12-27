@@ -5,6 +5,7 @@ import errno
 import ipaddress
 import random
 import socket
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -15,6 +16,12 @@ from modules.models import CLOSED, FILTERED, OPEN, OPEN_FILTERED, Host, PortResu
 WORKERS = 100
 # Un système limite ses refus ICMP (souvent 1 par seconde) : en UDP, on ralentit pour les recevoir.
 UDP_WORKERS = 4
+# Plusieurs machines sont analysées à la fois. macOS n'autorise que 256 fichiers ouverts par
+# programme : ce compteur commun garantit de rester en dessous.
+_CONNECTIONS = threading.BoundedSemaphore(WORKERS)
+# Windows réessaie pendant environ 2 secondes avant d'admettre qu'un port est fermé. Avec une
+# attente plus courte, ce port fermé passerait pour filtré.
+MIN_CONNECT_TIMEOUT = 3 if sys.platform == "win32" else 0
 # Ports testés pour savoir si une machine est allumée quand on n'est pas root.
 PROBE_PORTS = (80, 443, 22, 445, 53, 8080, 3306, 62078)
 
@@ -34,8 +41,8 @@ def _nothing(_count=1):
 
 def connect_port(ip, port, timeout):
     """TCP connect : on établit une vraie connexion, comme un navigateur."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(timeout)
+    with _CONNECTIONS, socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(max(timeout, MIN_CONNECT_TIMEOUT))
         try:
             sock.connect((ip, port))
             return PortResult(port, OPEN, reason="SYN-ACK reçu")
@@ -76,7 +83,7 @@ def syn_ports(ip, ports, timeout, interface=None, progress=_nothing):
     """
     from scapy.all import ICMP, IP, TCP, getmacbyip, sr
 
-    if getmacbyip(ip) is None:  # personne à cette adresse sur le réseau local
+    if network.uses_arp(ip) and getmacbyip(ip) is None:  # personne à cette adresse sur le réseau local
         progress(len(ports))
         return [PortResult(p, FILTERED, reason="aucune réponse") for p in ports]
     results = []
@@ -220,9 +227,11 @@ def discover(net, local=None, timeout=1, method="auto", interface=None, progress
     hosts = [str(h) for h in net.hosts()]
     on_link = bool(local and net.subnet_of(local.network))
     admin = network.is_admin()
+    # Un tunnel VPN n'a pas d'adresses MAC : ARP n'y trouverait personne.
+    arp = on_link and admin and network.uses_arp(str(net.network_address + 1))
     macs, via = {}, {}
 
-    if method == "auto" and on_link and admin:
+    if method == "auto" and arp:
         used = "ARP"
         macs = _arp_sweep(net, interface or local.interface, max(timeout, 2))
         via = dict.fromkeys(macs, "ARP")

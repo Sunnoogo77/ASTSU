@@ -16,7 +16,7 @@ from rich.table import Table
 from rich.text import Text
 
 from modules import illustrations, os_detection
-from modules.device_profile import CATEGORIES
+from modules.device_profile import CATEGORIES, service_categories
 from modules.knowledge import STATE_HELP, port_info
 from modules.models import CLOSED, FILTERED, OPEN, OPEN_FILTERED
 from modules.network import is_random_mac
@@ -175,6 +175,46 @@ def host_sheet(host):
     parts += [Text(f"  • {clue}") for clue in host.clues]
     console.print(Panel(Group(*parts), title=Text(CATEGORIES[host.category], "bold " + color),
                         title_align="left", border_style=color, box=HEAVY, padding=(1, 2)))
+
+
+def service_gallery(host):
+    """Dessine les différents services d'une machine qui en propose plusieurs."""
+    offered = service_categories(host)
+    if len(offered) < 2:
+        return
+    console.print(Text("Cette machine joue plusieurs rôles :", "bold"))
+    cards = []
+    for category, ports in offered.items():
+        color = illustrations.COLORS[category]
+        label = f"port{'s' if len(ports) > 1 else ''} {', '.join(map(str, ports))}"
+        cards.append(Panel(Group(Align.center(Text(illustrations.art(category), color)), Text(),
+                                 Text(CATEGORIES[category], "bold " + color, justify="center"),
+                                 Text(label, "green", justify="center")),
+                           width=26, border_style=color, box=ROUNDED))
+    console.print(Columns(cards, padding=(0, 1)))
+    console.print()
+
+
+def request_path(hosts):
+    """Illustre le trajet habituel d'une requête quand ses étapes existent sur le réseau."""
+    stages = [(c, [h.ip for h in hosts if h.category == c]) for c in ("web", "api", "bdd")]
+    stages = [(c, ips) for c, ips in stages if ips]
+    if len(stages) < 2:
+        return
+    path = Table.grid(padding=(0, 1))
+    cells = [Align.center(Text("\n\nvisiteur"))]
+    for category, ips in stages:
+        color = illustrations.COLORS[category]
+        shown = ", ".join(ips[:1]) + (f" (+{len(ips) - 1})" if len(ips) > 1 else "")
+        cells += [Text("\n\n──>", "red"),
+                  Group(Align.center(Text(illustrations.art(category), color)),
+                        Text(CATEGORIES[category], "bold " + color, justify="center"),
+                        Text(shown, "bright_black", justify="center"))]
+    path.add_row(*cells)
+    lesson_box("Comment ces machines travaillent ensemble", Group(
+        path, Text(),
+        Text("C'est l'organisation la plus courante d'une application. Un scan montre qui écoute, "
+             "pas qui parle à qui : ce trajet reste une hypothèse à vérifier.")))
 
 
 def port_table(results, explain=True):
