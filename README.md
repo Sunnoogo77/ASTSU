@@ -107,9 +107,17 @@ Des exercices corrigés t'attendent dans [`lab/README.md`](lab/README.md). Tu pr
 
 **Pour aller plus loin**, des projets existants : [OWASP Juice Shop](https://github.com/juice-shop/juice-shop), [DVWA](https://github.com/digininja/DVWA), [Vulhub](https://github.com/vulhub/vulhub) et [Pentest Lab](https://github.com/oliverwiegers/pentest_lab). Ces applications sont volontairement vulnérables : garde-les sur un réseau isolé.
 
-### En cours de préparation : l'entreprise virtuelle
+### L'entreprise simulée
 
-Un projet compagnon déploiera une entreprise complète avec un seul script, à partir d'images publiées sur Docker Hub. Les serveurs communiqueront entre eux comme dans la réalité, et tu y joueras l'analyste sécurité, avec ASTSU installé sur l'une des machines.
+Le dossier [`entreprise/`](entreprise/README.md) va plus loin : NovaTech, 18 machines dans deux réseaux, qui travaillent vraiment ensemble. Tu y joues l'analyste sécurité, avec ASTSU installé sur ta machine : tu audites, tu corriges, puis tu compares.
+
+```bash
+cd entreprise
+./novatech.sh demarrer
+./novatech.sh analyste
+```
+
+Les images sont construites sur ta machine. Leur publication sur Docker Hub est en préparation.
 
 ## Ce qu'ASTSU ne sait pas faire
 

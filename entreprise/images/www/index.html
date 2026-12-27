@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>NovaTech, la boutique</title>
+</head>
+<body>
+  <h1>NovaTech, la boutique</h1>
+  <p>Entreprise fictive, créée pour apprendre la sécurité réseau avec ASTSU.</p>
+  <ul id="produits"></ul>
+  <script>
+    fetch("/api/produits").then(r => r.json()).then(({ produits }) => {
+      for (const p of produits) {
+        const ligne = document.createElement("li");
+        ligne.textContent = `${p.nom} : ${p.prix} €`;
+        document.getElementById("produits").append(ligne);
+      }
+    });
+  </script>
+</body>
+</html>

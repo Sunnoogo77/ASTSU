@@ -1,0 +1,21 @@
+# 172.30.10.50 manque volontairement : personne ne se souvient de cette machine.
+172.30.10.1    hote-docker.novatech.lab
+172.30.10.2    dns.novatech.lab
+172.30.10.10   www.novatech.lab
+172.30.10.13   fichiers.novatech.lab
+172.30.10.14   mail.novatech.lab
+172.30.10.15   intranet.novatech.lab
+172.30.10.20   desktop-compta.novatech.lab
+172.30.10.21   macbook-design.novatech.lab
+172.30.10.22   dev-linux.novatech.lab
+172.30.10.30   iphone-direction.novatech.lab
+172.30.10.31   pixel-8.novatech.lab
+172.30.10.40   imprimante-accueil.novatech.lab
+172.30.10.41   camera-entrepot.novatech.lab
+172.30.10.100  analyste.novatech.lab
+172.30.20.1    hote-docker-serveurs.novatech.lab
+172.30.20.10   www-interne.novatech.lab
+172.30.20.11   api.novatech.lab
+172.30.20.12   db.novatech.lab
+172.30.20.13   cache.novatech.lab
+172.30.20.14   sauvegarde.novatech.lab
