@@ -159,8 +159,13 @@ def classify(host):
         host.clues = clues[category]
     else:
         host.category, host.confidence = "inconnu", ""
-        host.clues = ["Aucun port ouvert ni nom parlant : cette machine en dit très peu sur elle."]
-        if host.mac and is_random_mac(host.mac):
+        if host.open_ports:
+            names = ", ".join(f"{p.port} ({p.service or port_info(p.port, p.proto).name})"
+                              for p in host.open_ports)
+            host.clues = [f"Ouvert : {names}. Cela ne suffit pas à dire de quel appareil il s'agit."]
+        else:
+            host.clues = ["Aucun port ouvert ni nom parlant : cette machine en dit très peu sur elle."]
+        if host.mac and is_random_mac(host.mac) and not host.vendor:
             host.clues.append("Adresse MAC aléatoire : typique d'un téléphone récent ou d'une "
                               "machine virtuelle.")
     return host

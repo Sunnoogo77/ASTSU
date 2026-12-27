@@ -240,3 +240,11 @@ def test_roles_multiples_et_trajet(capsys):
     assert "10.10.0.12" in capsys.readouterr().out
     ui.request_path([host])
     assert capsys.readouterr().out == ""
+
+
+def test_appareil_inconnu_avec_port_ouvert():
+    """La fiche ne doit pas nier un port ouvert quand elle ne sait pas conclure."""
+    telnet = demo.build()[-1]
+    assert telnet.category == "inconnu"
+    assert "23 (Telnet)" in telnet.clues[0]
+    assert not any("aléatoire" in clue for clue in telnet.clues)
