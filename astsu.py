@@ -11,7 +11,7 @@ except ModuleNotFoundError as missing:
     sys.exit(f"Il manque la bibliothèque « {missing.name} ». Installe les dépendances :\n"
              "  pip install -r requirements.txt")
 
-__version__ = "v2.0.0"
+__version__ = "v2.1.0"
 
 EXAMPLES = """\
 exemples :

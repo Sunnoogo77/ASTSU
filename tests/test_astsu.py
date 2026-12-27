@@ -9,7 +9,7 @@ import pytest
 
 import astsu
 from modules import (app, demo, device_profile, illustrations, knowledge, lessons, network,
-                     os_detection, practice, scanner, service_detection)
+                     os_detection, practice, scanner, service_detection, ui)
 from modules.models import CLOSED, OPEN, OPEN_FILTERED, Host, PortResult, clean
 
 
@@ -196,3 +196,49 @@ def test_scan_complet_et_rapports(monkeypatch, tmp_path):
     machine = json.loads((tmp_path / "r.json").read_text(encoding="utf-8"))["machines"][0]
     assert machine["ports"][0]["product"] == "OpenSSH_9.6"
     assert "OpenSSH_9.6" in (tmp_path / "r.txt").read_text(encoding="utf-8")
+
+
+def test_connexions_simultanees_limitees(monkeypatch):
+    """Au-delà de 256 fichiers ouverts, macOS refuserait les connexions."""
+    lock, state = threading.Lock(), {"now": 0, "max": 0}
+
+    class SlowSocket(socket.socket):
+        def connect(self, _address):
+            with lock:
+                state["now"] += 1
+                state["max"] = max(state["max"], state["now"])
+            threading.Event().wait(0.05)
+            with lock:
+                state["now"] -= 1
+            raise ConnectionRefusedError
+
+    monkeypatch.setattr(scanner.socket, "socket", SlowSocket)
+    threads = [threading.Thread(target=scanner.scan_ports, args=("127.0.0.1", list(range(1, 81)), 1))
+               for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert 0 < state["max"] <= scanner.WORKERS
+
+
+def test_scan_syn_sur_un_vpn_sans_arp(monkeypatch):
+    """Sans ARP possible, l'absence d'adresse MAC ne prouve pas que la machine est absente."""
+    import scapy.all as scapy
+    monkeypatch.setattr(network, "uses_arp", lambda _ip: False)
+    monkeypatch.setattr(scapy, "getmacbyip", lambda _ip: None)
+    answer = scapy.IP() / scapy.TCP(flags="SA")
+    monkeypatch.setattr(scapy, "sr", lambda packets, **_: (
+        [(scapy.IP() / scapy.TCP(dport=80), answer)], []))
+    assert [r.state for r in scanner.syn_ports("10.8.0.5", [80], 1)] == [OPEN]
+
+
+def test_roles_multiples_et_trajet(capsys):
+    host = Host("10.0.0.1", ports=[PortResult(p, OPEN) for p in (22, 80, 443, 3306)])
+    assert device_profile.service_categories(host) == {"web": [80, 443], "bdd": [3306]}
+    ui.service_gallery(host)
+    assert "plusieurs rôles" in capsys.readouterr().out
+    ui.request_path(demo.build())
+    assert "10.10.0.12" in capsys.readouterr().out
+    ui.request_path([host])
+    assert capsys.readouterr().out == ""

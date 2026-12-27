@@ -64,6 +64,19 @@ def local_network(interface=None):
     return LocalNetwork(address, network, gateways.get(name), name)
 
 
+def uses_arp(ip):
+    """Vrai si l'adresse est un voisin direct joignable par ARP (faux à travers un VPN)."""
+    from scapy.all import conf, get_if_hwaddr
+
+    interface, _source, gateway = conf.route.route(ip)
+    if gateway != "0.0.0.0":
+        return False
+    try:
+        return get_if_hwaddr(interface) != "00:00:00:00:00:00"
+    except Exception:  # Scapy lève des erreurs variées selon le système et l'interface
+        return False
+
+
 def resolve(target):
     """Transforme un nom ou une adresse en IPv4."""
     try:
