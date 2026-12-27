@@ -1,9 +1,2 @@
-scapy>=2.4.3
-nmap_vscan>=1.1.0
-progress>=1.5
-rpycolors>=0.0.5
-colorama>=0.4.4
-
-scapy
-colorama
-progress
+scapy>=2.5.0
+rich>=13.0.0

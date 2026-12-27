@@ -1,0 +1,59 @@
+# Mini-entreprise pour s'entraîner avec ASTSU.
+# Le réseau est « internal » : aucun accès à Internet, aucun port publié sur ta machine.
+name: astsu-lab
+
+services:
+  web:
+    image: nginx:alpine
+    hostname: web
+    networks: {entreprise: {ipv4_address: 172.30.50.10}}
+
+  api:
+    image: python:3.12-slim
+    hostname: api
+    command: python /app/serveur.py
+    volumes: ["./api:/app:ro"]
+    init: true
+    networks: {entreprise: {ipv4_address: 172.30.50.11}}
+
+  db:
+    image: mariadb:11
+    hostname: db
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    networks: {entreprise: {ipv4_address: 172.30.50.12}}
+
+  # Volontairement sans mot de passe : c'est une erreur à trouver pendant l'exercice.
+  cache:
+    image: redis:alpine
+    hostname: cache
+    networks: {entreprise: {ipv4_address: 172.30.50.13}}
+
+  intranet:
+    image: httpd:alpine
+    hostname: intranet
+    networks: {entreprise: {ipv4_address: 172.30.50.14}}
+
+  # Un poste de travail : allumé, mais sans aucun service.
+  poste-compta:
+    image: python:3.12-slim
+    hostname: poste-compta
+    command: sleep infinity
+    init: true
+    networks: {entreprise: {ipv4_address: 172.30.50.20}}
+
+  # Ta machine. Démarrage : docker compose run --rm analyste
+  analyste:
+    build: ..
+    image: astsu
+    hostname: analyste
+    entrypoint: ["bash"]
+    profiles: ["outils"]
+    networks: {entreprise: {ipv4_address: 172.30.50.100}}
+
+networks:
+  entreprise:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24
