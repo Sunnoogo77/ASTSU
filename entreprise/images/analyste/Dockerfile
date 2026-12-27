@@ -1,6 +1,7 @@
 # Ta machine : un poste Linux avec ASTSU, Nmap pour comparer, et quelques outils réseau.
 FROM ubuntu:24.04
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         curl dnsutils iproute2 iputils-ping nano nmap python3-pip \
     && rm -rf /var/lib/apt/lists/*

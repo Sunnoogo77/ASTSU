@@ -1,6 +1,7 @@
 # Serveur de fichiers : partage Samba, plus un vieux FTP anonyme que personne n'a coupé.
 FROM ubuntu:24.04
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends samba vsftpd \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --no-create-home --shell /usr/sbin/nologin partage \

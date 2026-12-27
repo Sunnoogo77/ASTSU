@@ -7,6 +7,10 @@ set -euo pipefail
 export NOVATECH_COMPTE
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# On reconstruit tout avec les derniers correctifs, et rien ne part si le contrôle échoue.
+docker compose -f docker-compose.yml build --pull --no-cache
+./controler.sh
+
 # Un seul service par image : poste-design, iphone, camera... réutilisent celle de poste-compta.
 # L'image de l'analyste lit le code d'ASTSU dans le dossier parent, d'où --allow.
 docker buildx bake -f docker-compose.yml --push --allow=fs.read=.. \

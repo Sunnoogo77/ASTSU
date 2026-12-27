@@ -18,6 +18,8 @@ docker login
 NOVATECH_COMPTE=ton-compte ./publier.sh
 ```
 
+Dans les deux cas, `controler.sh` vérifie d'abord chaque image avec [Trivy](https://github.com/aquasecurity/trivy) : l'envoi est annulé si une clé privée ou une faille grave déjà corrigée s'y trouve. Les erreurs de configuration volontaires restent, elles, décrites dans le [guide](README.md).
+
 Les douze dépôts `novatech-*` sont créés au premier envoi. Vérifie qu'ils sont publics.
 
 ## 3. Activer le téléchargement
