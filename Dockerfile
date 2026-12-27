@@ -1,20 +1,12 @@
-FROM python:3.9-slim
+FROM python:3.12-slim
 
-#Installation des dependences necessaire
-RUN apt-get update && apt-get install -y \
-    iputils-ping \
-    net-tools\
-    nmap \
-    && rm -rf /var/lib/apt/list/*
-
-#Definition du repertoire de travail
 WORKDIR /app
 
-COPY . /app
-
+COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN chmod +x astsu.py
+COPY astsu.py .
+COPY modules ./modules
+RUN chmod +x astsu.py && ln -s /app/astsu.py /usr/local/bin/astsu
 
-# CMD ["python3", "astsu.py", "-h"]
-ENTRYPOINT ["python3", "astsu.py"]
+ENTRYPOINT ["astsu"]

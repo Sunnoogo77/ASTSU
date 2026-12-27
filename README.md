@@ -1,147 +1,141 @@
-### **🛠 ASTSU - Advanced Security Testing & Scanning Utility**  
-🔍 Outil avancé de scan réseau et de test de sécurité  
+# ASTSU, le scanner réseau qui explique ce qu'il fait
 
-![ASTSU Logo](.img/ASTSU_bg.jpg)  
+![ASTSU](.img/ASTSU_bg.jpg)
 
----
+ASTSU est un outil éducatif pour les étudiants en cybersécurité. Il scanne un réseau comme le ferait Nmap, puis il **dessine** les appareils trouvés et **explique** chaque résultat : ce qu'est un port, pourquoi telle machine est sans doute une base de données, et ce qu'un défenseur devrait corriger.
 
-## **📖 Description**  
-**ASTSU** est un outil de scan réseau développé en Python, permettant d'effectuer diverses analyses de sécurité, notamment :  
-✅ **Scan de ports TCP/UDP** (ouvert, fermé, filtré)  
-✅ **Détection du système d’exploitation** via fingerprinting  
-✅ **Scan furtif (Stealth Mode)** pour contourner certains pare-feux  
-✅ **Découverte des hôtes actifs sur un réseau**  
-✅ **Détection des services actifs et bannières**  
+![Carte d'un réseau d'entreprise simulé](.img/demo-reseau.png)
 
-Pour une explication détaillée des fonctionnalités, consultez **`Plan.md`**.  
+## À lire avant de scanner
 
----
+**Ne scanne que tes propres machines, ton lab, ou un réseau dont le propriétaire t'a donné une autorisation écrite.**
 
-## **📥 Installation & Exécution**  
+- Être connecté à un Wi-Fi (école, café, entreprise) **n'est pas** une autorisation de le scanner.
+- Un scan laisse des traces, déclenche des alertes et peut perturber des équipements fragiles.
+- Selon le pays et le contexte, tu risques une exclusion, un licenciement ou des poursuites. En France, l'accès frauduleux à un système est puni de 3 ans d'emprisonnement et de 100 000 € d'amende ([Code pénal, article 323-1](https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047052655)). Renseigne-toi sur la loi de ton pays.
 
-### 🔹 **Exécution avec Docker (Recommandé)**  
-ASTSU a été conteneurisé pour une **installation rapide** sans dépendances.  
+Pour t'exercer sans risque, commence par `astsu --demo`, qui n'envoie aucun paquet, puis monte [ton lab](#monter-un-lab). ASTSU demande une confirmation avant de scanner une adresse publique, mais tu restes seul responsable de l'usage que tu en fais.
 
-#### **📌 Prérequis : Installer Docker**  
-Si Docker n’est pas installé sur votre système :  
-```bash
-# Installer Docker sous Linux
-sudo apt update && sudo apt install -y docker.io
-sudo systemctl enable --now docker
-```
+## Installer
 
-#### **📌 Construire l'image Docker ASTSU**  
+### Avec Docker
+
 ```bash
 git clone https://github.com/Sunnoogo77/ASTSU.git
 cd ASTSU
-docker build -t astsu-cli .
+docker build -t astsu .
+docker run --rm -it --network host astsu
 ```
 
-#### **📌 Utilisation avec Docker**  
+Pour taper simplement `astsu` :
+
 ```bash
-docker run --rm --network="host" astsu-cli -sC 192.168.1.1
-```
-### **📌 Rendre ASTSU accessible facilement**
-Plutôt que d’exécuter une longue commande, tu peux créer un **alias** pour utiliser ASTSU directement :
-
-```sh
-echo 'alias astsu="docker run --rm --network=host astsu-cli"' >> ~/.bashrc
+echo 'alias astsu="docker run --rm -it --network host astsu"' >> ~/.bashrc
 source ~/.bashrc
 ```
-Désormais, exécuter ASTSU sera aussi simple que :
-```sh
-astsu -sC 192.168.1.1
-```
-🚀 **Tu peux maintenant exécuter ASTSU comme une commande native !*
 
-⚠️ **Sur Windows, Docker Desktop doit être en mode "WSL 2" pour exécuter le conteneur correctement.**  
+Sous Windows et macOS, Docker tourne dans une machine virtuelle : ASTSU n'y verra pas ton réseau local. Utilise l'installation directe, ou le lab.
 
----
+### Directement (Python 3.9 ou plus)
 
-### 🔹 **Installation manuelle (Optionnel, Non recommandé)**  
-Si vous ne souhaitez pas utiliser Docker, ASTSU peut être installé manuellement.
-
-#### **📌 Linux**  
 ```bash
 git clone https://github.com/Sunnoogo77/ASTSU.git
 cd ASTSU
-chmod +x install.py
 sudo python3 install.py
 ```
 
-#### **📌 Windows**  
-```powershell
-git clone https://github.com/Sunnoogo77/ASTSU.git
-cd ASTSU
-python install.py
-```
+Sous Windows, lance `python install.py` dans un terminal administrateur. Pour les scans avancés, installe aussi [Npcap](https://npcap.com).
 
----
+Pour essayer sans installer : `pip install -r requirements.txt`, puis `python3 astsu.py`.
 
-## **🚀 Utilisation**  
-Lancez ASTSU en ligne de commande :  
+## Commencer
+
+Lance `astsu` sans option pour ouvrir le menu, ou suis ce parcours :
+
+| Étape | Commande | Ce que tu apprends |
+|---|---|---|
+| 1 | `astsu --demo` | Visiter NovaTech, une entreprise simulée |
+| 2 | `astsu --missions` | Mener ton premier audit |
+| 3 | `astsu --learn` | Lire les cours : IP, ports, TCP, défense... |
+| 4 | `astsu --lab` | Monter un vrai réseau d'entraînement |
+| 5 | `astsu -F` | Scanner ce réseau et identifier chaque appareil |
+| 6 | `astsu --quiz` | Vérifier ce que tu as retenu |
+
+Après un scan de réseau, tape le numéro d'une machine pour ouvrir sa fiche :
+
+![Fiche détaillée d'une base de données](.img/demo-fiche.png)
+
+## Toutes les commandes de scan
+
+| Commande | Effet |
+|---|---|
+| `astsu CIBLE` | Analyse complète d'une machine |
+| `astsu -F [PLAGE]` | Découvre le réseau et identifie chaque appareil |
+| `astsu -d [PLAGE]` | Découvre seulement les machines |
+| `astsu -sC CIBLE` | Teste les ports courants |
+| `astsu -sP 22,80,8000-8100 CIBLE` | Teste des ports choisis |
+| `astsu -sA CIBLE` | Teste les 65 535 ports |
+| `astsu -sV CIBLE` | Identifie les services et leurs versions |
+| `astsu -sO CIBLE` | Devine le système d'exploitation |
+
+| Réglage | Effet |
+|---|---|
+| `-p TCP`, `-p UDP`, `-p ICMP` | Choisit le protocole |
+| `-st` | Scan SYN (demi-ouvert) |
+| `-t 1` | Attente maximale par réponse, en secondes |
+| `-i eth0` | Interface réseau à utiliser |
+| `-o rapport.json` | Enregistre un rapport (JSON, ou texte pour les autres extensions) |
+| `-b` | Affiche les résultats sans les explications |
+
+ASTSU fonctionne sans droits particuliers. Avec `sudo`, il découvre mieux le réseau (ARP), mesure le TTL directement et peut faire un scan SYN.
+
+**Attention si tu connais Nmap** : `-sC` et `-sA` n'y ont pas le même sens. `astsu --learn nmap` donne les correspondances.
+
+## Monter un lab
+
+Le dossier [`lab/`](lab/README.md) contient une mini-entreprise prête à scanner : site web, intranet, API, base de données, cache et poste de travail, sur un réseau coupé d'Internet.
+
 ```bash
-astsu -h  # Affiche l'aide
+cd lab
+docker compose up -d --build
+docker compose run --rm analyste
+# puis, dans la machine de l'analyste :
+astsu -F
 ```
 
-### **Exemples de scan**  
-🔹 **Scan des ports courants**  
-```bash
-astsu -sC 192.168.1.1
-```
+Des exercices corrigés t'attendent dans [`lab/README.md`](lab/README.md). Tu préfères VMware ou VirtualBox ? `astsu --lab` te guide.
 
-🔹 **Scan furtif en mode Stealth**  
-```bash
-astsu -sC -st 192.168.1.1
-```
+**Pour aller plus loin**, des projets existants : [OWASP Juice Shop](https://github.com/juice-shop/juice-shop), [DVWA](https://github.com/digininja/DVWA), [Vulhub](https://github.com/vulhub/vulhub) et [Pentest Lab](https://github.com/oliverwiegers/pentest_lab). Ces applications sont volontairement vulnérables : garde-les sur un réseau isolé.
 
-🔹 **Détection de l'OS**  
-```bash
-astsu -sO 192.168.1.1
-```
+### En cours de préparation : l'entreprise virtuelle
 
-🔹 **Scan d’un port spécifique**  
-```bash
-astsu -sP 443 192.168.1.1
-```
+Un projet compagnon déploiera une entreprise complète avec un seul script, à partir d'images publiées sur Docker Hub. Les serveurs communiqueront entre eux comme dans la réalité, et tu y joueras l'analyste sécurité, avec ASTSU installé sur l'une des machines.
 
-🔹 **Scan de tous les ports (0-65535)**  
-```bash
-astsu -sA 192.168.1.1
-```
+## Ce qu'ASTSU ne sait pas faire
 
-🔹 **Découverte des hôtes actifs sur le réseau**  
-```bash
-astsu -d
-```
+- Ses identifications sont des **déductions**. La fiche de chaque machine donne les indices et un niveau de confiance.
+- Il ne gère que IPv4, et les plages de 1024 adresses au plus.
+- Il ne recherche pas de vulnérabilités et n'exploite rien.
 
-🔹 **Détection des services actifs**  
-```bash
-astsu -sV 192.168.1.1
-```
+## Comment le code est organisé
 
----
+| Fichier | Rôle |
+|---|---|
+| `astsu.py` | Ligne de commande |
+| `modules/app.py` | Enchaînement des étapes, menu, rapports |
+| `modules/scanner.py` | Découverte et scan de ports |
+| `modules/service_detection.py` | Lecture des bannières |
+| `modules/os_detection.py` | TTL et test ACK |
+| `modules/device_profile.py` | Déduction du type d'appareil |
+| `modules/network.py` | Interfaces, cibles et plages |
+| `modules/ui.py`, `illustrations.py` | Affichage et dessins |
+| `modules/knowledge.py`, `lessons.py`, `practice.py`, `lab_guide.py` | Contenu pédagogique |
+| `modules/demo.py` | Entreprise simulée |
 
-## **🖥️ Systèmes Supportés**  
-✅ **Windows** (via Docker)  
-✅ **Linux**  
-⏳ **macOS** *(non testé, peut nécessiter des ajustements)*  
+Lancer les tests : `pip install pytest`, puis `python3 -m pytest`.
 
----
+[`Plan.md`](Plan.md) détaille le fonctionnement de la première version, écrite pour comprendre l'outil d'origine.
 
-## **📜 Licence**  
-🔓 Ce projet est sous licence **MIT**. Vous pouvez l'utiliser, le modifier et le partager librement.  
+## Origine et licence
 
----
-
-## **💡 Remarque**  
-Pour une documentation plus détaillée, consultez le fichier [**`Plan.md`**](Plan.md).  
-
----
-
-## **📖 À propos du projet**  
-Ce projet est une **reproduction améliorée** d’un outil existant : **[ASTSU de ReddyyZ](https://github.com/ReddyyZ/astsu)**.  
-L’objectif était de **comprendre son fonctionnement**, d’y apporter des **améliorations** personnelles, et de le rendre **plus facile à installer et exécuter via Docker**.  
-
----
-🚀 **Avec Docker, ASTSU peut maintenant être exécuté sans souci sur n’importe quelle machine Linux !** 💻
+ASTSU est une réécriture personnelle de [ASTSU de ReddyyZ](https://github.com/ReddyyZ/astsu), réalisée pour apprendre. Licence [MIT](LICENSE).

@@ -1,65 +1,69 @@
-import platform
+#!/usr/bin/env python3
+"""Installe ASTSU et ses dépendances dans un environnement Python isolé."""
 import os
+import platform
 import shutil
+import subprocess
+import sys
 
-ASTSU_DIR_LINUX = "/usr/share/astsu"
-ASTSU_DIR_WINDOWS = "C:\\astsu"
+SOURCE = os.path.dirname(os.path.abspath(__file__))
+FILES = ("astsu.py", "requirements.txt", "LICENSE", "README.md")
 
-machine_os = platform.system()
+# système : (dossier d'installation, commande créée)
+LOCATIONS = {
+    "Linux": ("/usr/share/astsu", "/usr/bin/astsu"),
+    "Darwin": ("/usr/local/share/astsu", "/usr/local/bin/astsu"),
+    "Windows": ("C:\\astsu", "C:\\Windows\\System32\\astsu.bat"),
+}
 
-def install_on_linux():
-    """ Installation sous Linux """
+
+def install(folder, command, windows):
+    os.makedirs(folder, exist_ok=True)
+    if os.path.realpath(folder) != os.path.realpath(SOURCE):
+        for name in FILES:
+            shutil.copy2(os.path.join(SOURCE, name), folder)
+        for name in ("modules", "lab"):
+            shutil.copytree(os.path.join(SOURCE, name), os.path.join(folder, name),
+                            dirs_exist_ok=True)
+
+    print("Installation des dépendances...")
+    venv = os.path.join(folder, ".venv")
+    subprocess.run([sys.executable, "-m", "venv", venv], check=True)
+    python = os.path.join(venv, "Scripts", "python.exe") if windows else os.path.join(venv, "bin", "python")
+    subprocess.run([python, "-m", "pip", "install", "--quiet", "-r",
+                    os.path.join(folder, "requirements.txt")], check=True)
+
+    # Les anciennes versions créaient un lien : on le retire pour ne pas écrire à travers.
+    if os.path.islink(command):
+        os.remove(command)
+    script = os.path.join(folder, "astsu.py")
+    with open(command, "w", encoding="utf-8") as launcher:
+        if windows:
+            launcher.write(f'@echo off\n"{python}" "{script}" %*\n')
+        else:
+            launcher.write(f'#!/bin/sh\nexec "{python}" "{script}" "$@"\n')
+    if not windows:
+        os.chmod(command, 0o755)
+
+
+def main():
+    if sys.version_info < (3, 9):
+        sys.exit("ASTSU demande Python 3.9 ou plus récent.")
+    system = platform.system()
+    if system not in LOCATIONS:
+        sys.exit(f"Système non pris en charge : {system}. Utilise Docker (voir README.md).")
     try:
-        if not os.path.exists(ASTSU_DIR_LINUX):
-            os.makedirs(ASTSU_DIR_LINUX)
-        
-        # Copie des fichiers dans le dossier cible
-        for item in os.listdir():
-            src = os.path.join(os.getcwd(), item)
-            dst = os.path.join(ASTSU_DIR_LINUX, item)
-            if os.path.isdir(src):
-                shutil.copytree(src, dst, dirs_exist_ok=True)
-            else:
-                shutil.copy2(src, dst)
-        
-        # Création du lien symbolique pour exécuter ASTSU depuis n'importe où
-        if not os.path.exists("/usr/bin/astsu"):
-            os.symlink(f"{ASTSU_DIR_LINUX}/astsu.py", "/usr/bin/astsu")
-        
-        print(" ASTSU a été installé avec succès sur Linux !")
+        install(*LOCATIONS[system], windows=system == "Windows")
+    except PermissionError as error:
+        sys.exit(f"Droits insuffisants ({error.filename}). Relance avec sudo, ou dans un terminal "
+                 "administrateur sous Windows.")
+    except subprocess.CalledProcessError:
+        sys.exit("L'installation des dépendances a échoué. Sous Debian et Ubuntu, installe d'abord : "
+                 "sudo apt install python3-venv")
+    print("ASTSU est installé. Lance : astsu")
+    if system == "Windows":
+        print("Pour les scans avancés (-st, découverte ARP), installe aussi Npcap : https://npcap.com")
 
-    except Exception as e:
-        print(f" Erreur lors de l'installation sur Linux : {e}")
 
-def install_on_windows():
-    """ Installation sous Windows """
-    try:
-        if not os.path.exists(ASTSU_DIR_WINDOWS):
-            os.makedirs(ASTSU_DIR_WINDOWS)
-
-        # Copie des fichiers dans le dossier cible
-        for item in os.listdir():
-            src = os.path.join(os.getcwd(), item)
-            dst = os.path.join(ASTSU_DIR_WINDOWS, item)
-            if os.path.isdir(src):
-                shutil.copytree(src, dst, dirs_exist_ok=True)
-            else:
-                shutil.copy2(src, dst)
-
-        # Création d'un script batch pour exécuter ASTSU depuis CMD
-        batch_file = "C:\\Windows\\System32\\astsu.bat"
-        if not os.path.exists(batch_file):
-            with open(batch_file, "w") as f:
-                f.write(f'@echo off\npython "{ASTSU_DIR_WINDOWS}\\astsu.py" %*\n')
-
-        print("\n ASTSU a été installé avec succès sur Windows ! \n")
-
-    except Exception as e:
-        print(f" Erreur lors de l'installation sur Windows : {e}")
-
-if machine_os == "Linux":
-    install_on_linux()
-elif machine_os == "Windows":
-    install_on_windows()
-else:
-    print("[-] Système d'exploitation non reconnu. Installation annulée.")
+if __name__ == "__main__":
+    main()

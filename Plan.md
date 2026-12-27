@@ -1,3 +1,5 @@
+> **Note** : ce document décrit pas à pas le code de la **version 1** d'ASTSU. La version 2 a été réorganisée en modules (voir « Comment le code est organisé » dans le [README](README.md)). Les principes réseau expliqués ici restent valables.
+
 ## 🚀 **Plan de Travail Pédagogique**  
 
 **[Notion](https://www.notion.so/Suivi-du-Projet-ASTSU-195a6f7c605880549a55cfde7e9db21c?showMoveTo=true&saveParent=true)**
