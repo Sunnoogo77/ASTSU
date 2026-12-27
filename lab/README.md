@@ -54,4 +54,4 @@ docker compose --profile outils down -v
 
 ## La suite
 
-Une version plus complète est en cours de préparation : des images publiées sur Docker Hub et un script unique pour déployer une entreprise entière.
+[L'entreprise simulée](../entreprise/README.md) : 18 machines dans deux réseaux, lancées par un seul script, avec un audit guidé.

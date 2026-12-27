@@ -1,0 +1,5 @@
+# Ces fichiers sont exécutés dans des conteneurs Linux : garder les fins de ligne Unix,
+# même quand le dépôt est cloné sous Windows.
+*.sh text eol=lf
+*.py text eol=lf
+entreprise/images/** text eol=lf

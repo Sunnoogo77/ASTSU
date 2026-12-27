@@ -1,0 +1,166 @@
+# NovaTech : une petite entreprise simulée, à auditer avec ASTSU.
+#
+# Les deux réseaux sont « internal » : aucun accès à Internet, aucun port publié sur ta machine.
+# Le script novatech.sh (ou novatech.ps1) pilote ce fichier.
+#
+# NOVATECH_COMPTE   compte Docker Hub où prendre les images ; vide = images construites ici
+# NOVATECH_CORRIGE  1 = version où les erreurs de sécurité sont corrigées
+name: novatech
+
+x-commun: &commun
+  init: true
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: {driver: json-file, options: {max-size: 1m, max-file: "2"}}
+
+services:
+  # --- Zone des bureaux : 172.30.10.0/24 ---
+  dns:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-dns:${NOVATECH_VERSION:-1.0}
+    build: images/dns
+    networks: {bureaux: {ipv4_address: 172.30.10.2}}
+
+  # Le site est la seule porte entre les deux zones.
+  www:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-www:${NOVATECH_VERSION:-1.0}
+    build: images/www
+    networks:
+      bureaux: {ipv4_address: 172.30.10.10}
+      serveurs: {ipv4_address: 172.30.20.10}
+
+  fichiers:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-fichiers:${NOVATECH_VERSION:-1.0}
+    build: images/fichiers
+    environment: {NOVATECH_CORRIGE: "${NOVATECH_CORRIGE:-0}"}
+    networks: {bureaux: {ipv4_address: 172.30.10.13, mac_address: "00:11:32:10:00:13"}}
+
+  mail:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-mail:${NOVATECH_VERSION:-1.0}
+    build: images/mail
+    hostname: mail
+    networks: {bureaux: {ipv4_address: 172.30.10.14}}
+
+  intranet:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-intranet:${NOVATECH_VERSION:-1.0}
+    build: images/intranet
+    networks: {bureaux: {ipv4_address: 172.30.10.15}}
+
+  # Poste Windows simulé : ports typiques, TTL de 128 et carte réseau Dell.
+  poste-compta: &appareil
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-appareil:${NOVATECH_VERSION:-1.0}
+    build: images/appareil
+    environment: {EMPLOYE: claire, PORTS: "135,445,3389"}
+    sysctls: {net.ipv4.ip_default_ttl: 128}
+    networks: {bureaux: {ipv4_address: 172.30.10.20, mac_address: "b0:83:fe:10:00:20"}}
+
+  # Mac simulé.
+  poste-design:
+    <<: *appareil
+    environment: {EMPLOYE: marc, PORTS: "7000"}
+    sysctls: {net.ipv4.ip_default_ttl: 64}
+    networks: {bureaux: {ipv4_address: 172.30.10.21, mac_address: "3c:22:fb:10:00:21"}}
+
+  iphone:
+    <<: *appareil
+    environment: {PORTS: "62078"}
+    sysctls: {net.ipv4.ip_default_ttl: 64}
+    networks: {bureaux: {ipv4_address: 172.30.10.30, mac_address: "a6:1b:2c:10:00:30"}}
+
+  # Un téléphone récent n'ouvre aucun port : seul son nom le trahit.
+  android:
+    <<: *appareil
+    environment: {PORTS: ""}
+    sysctls: {net.ipv4.ip_default_ttl: 64}
+    networks: {bureaux: {ipv4_address: 172.30.10.31, mac_address: "da:7f:01:10:00:31"}}
+
+  imprimante:
+    <<: *appareil
+    environment: {PORTS: "515,631,9100"}
+    sysctls: {net.ipv4.ip_default_ttl: 64}
+    networks: {bureaux: {ipv4_address: 172.30.10.40, mac_address: "00:26:ab:10:00:40"}}
+
+  camera:
+    <<: *appareil
+    environment: {PORTS: "554"}
+    sysctls: {net.ipv4.ip_default_ttl: 64}
+    networks: {bureaux: {ipv4_address: 172.30.10.41, mac_address: "44:19:b6:10:00:41"}}
+
+  poste-dev: &linux
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-linux:${NOVATECH_VERSION:-1.0}
+    build: images/linux
+    environment: {SERVICE: ssh}
+    networks: {bureaux: {ipv4_address: 172.30.10.22, mac_address: "b0:83:fe:10:00:22"}}
+
+  # Erreur volontaire : une machine absente du DNS, avec Telnet ouvert.
+  oubliee:
+    <<: *linux
+    environment: {SERVICE: telnet}
+    networks: {bureaux: {ipv4_address: 172.30.10.50}}
+
+  # --- Zone des serveurs : 172.30.20.0/24 ---
+  api:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-api:${NOVATECH_VERSION:-1.0}
+    build: images/api
+    environment:
+      DB_PASSWORD: lab-api
+      REDIS_PASSWORD: lab-cache
+      NOVATECH_CORRIGE: "${NOVATECH_CORRIGE:-0}"
+    depends_on: {db: {condition: service_healthy}}
+    networks: {serveurs: {ipv4_address: 172.30.20.11}}
+
+  db:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-bdd:${NOVATECH_VERSION:-1.0}
+    build: images/bdd
+    environment: {MARIADB_RANDOM_ROOT_PASSWORD: "1"}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: {serveurs: {ipv4_address: 172.30.20.12}}
+
+  # Erreur volontaire : Redis sans mot de passe.
+  cache:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-cache:${NOVATECH_VERSION:-1.0}
+    build: images/cache
+    environment: {REDIS_PASSWORD: lab-cache, NOVATECH_CORRIGE: "${NOVATECH_CORRIGE:-0}"}
+    networks: {serveurs: {ipv4_address: 172.30.20.13}}
+
+  # Erreur volontaire : les sauvegardes sont en libre accès.
+  sauvegarde:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-sauvegarde:${NOVATECH_VERSION:-1.0}
+    build: images/sauvegarde
+    environment: {DB_PASSWORD: lab-sauvegarde, NOVATECH_CORRIGE: "${NOVATECH_CORRIGE:-0}"}
+    depends_on: {db: {condition: service_healthy}}
+    networks: {serveurs: {ipv4_address: 172.30.20.14}}
+
+  # --- Toi : l'équipe sécurité a accès aux deux zones ---
+  analyste:
+    <<: *commun
+    image: ${NOVATECH_COMPTE:+${NOVATECH_COMPTE}/}novatech-analyste:${NOVATECH_VERSION:-1.0}
+    build:
+      context: images/analyste
+      additional_contexts: {astsu: ..}
+    hostname: analyste
+    networks:
+      bureaux: {ipv4_address: 172.30.10.100}
+      serveurs: {ipv4_address: 172.30.20.100}
+
+networks:
+  bureaux:
+    internal: true
+    ipam: {config: [{subnet: 172.30.10.0/24}]}
+  serveurs:
+    internal: true
+    ipam: {config: [{subnet: 172.30.20.0/24}]}

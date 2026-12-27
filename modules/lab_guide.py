@@ -39,9 +39,16 @@ Une machine vulnérable ne doit **jamais** être en mode Bridged ni reliée à I
 - Vulhub : des dizaines d'environnements Docker. github.com/vulhub/vulhub
 - Pentest Lab : un lab complet avec Docker Compose. github.com/oliverwiegers/pentest_lab
 
-### Bientôt : l'entreprise virtuelle d'ASTSU
+### Pour aller plus loin : l'entreprise simulée
 
-Un projet compagnon est **en cours de préparation** : des images publiées sur Docker Hub et un
-script unique pour déployer une entreprise complète, dont les serveurs communiquent entre eux. Tu y
-joueras l'analyste sécurité, avec ASTSU installé sur l'une des machines.
+NovaTech compte 18 machines dans deux réseaux, qui communiquent entre elles. Tu y joues l'analyste
+sécurité, avec ASTSU installé sur ta machine. Depuis le dossier d'ASTSU :
+
+```
+cd entreprise
+./novatech.sh demarrer
+./novatech.sh analyste
+```
+
+Sous Windows : `.\\novatech.ps1 demarrer`
 """
