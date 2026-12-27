@@ -3,8 +3,7 @@
 case "$SERVICE" in
     ssh)
         mkdir -p /run/sshd
-        rm -f /etc/ssh/ssh_host_*   # chaque machine crée ses propres clés
-        ssh-keygen -A
+        ssh-keygen -A   # chaque machine crée ses propres clés : aucune n'est dans l'image
         exec /usr/sbin/sshd -D -e -o PasswordAuthentication=no ;;
     telnet)
         exec busybox telnetd -F -p 23 ;;

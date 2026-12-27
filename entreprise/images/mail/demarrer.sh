@@ -1,4 +1,6 @@
 #!/bin/sh
+# Certificat créé au démarrage : aucune clé privée n'est stockée dans l'image.
+make-ssl-cert generate-default-snakeoil --force-overwrite
 postconf -e \
     "maillog_file=/dev/stdout" \
     "myhostname=mail.novatech.lab" \
