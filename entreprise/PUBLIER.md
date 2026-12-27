@@ -1,6 +1,6 @@
 # Publier les images sur Docker Hub
 
-À faire une fois par le mainteneur. Ensuite, un étudiant n'aura plus besoin de cloner le dépôt : le script lui suffira.
+Réservé au mainteneur. Les images actuelles sont sur [Docker Hub](https://hub.docker.com/u/ubuntuvir07).
 
 ## 1. Préparer Docker Hub
 
@@ -15,18 +15,13 @@
 
 ```bash
 docker login
-NOVATECH_COMPTE=ton-compte ./publier.sh
+NOVATECH_COMPTE=ubuntuvir07 ./publier.sh
 ```
 
 Dans les deux cas, `controler.sh` vérifie d'abord chaque image avec [Trivy](https://github.com/aquasecurity/trivy) : l'envoi est annulé si une clé privée ou une faille grave déjà corrigée s'y trouve. Les erreurs de configuration volontaires restent, elles, décrites dans le [guide](README.md).
 
 Les douze dépôts `novatech-*` sont créés au premier envoi. Vérifie qu'ils sont publics.
 
-## 3. Activer le téléchargement
+## 3. Publier une nouvelle version
 
-Écris ton compte comme valeur par défaut dans les deux scripts :
-
-- `novatech.sh` : `export NOVATECH_COMPTE="${NOVATECH_COMPTE:-ton-compte}"`
-- `novatech.ps1` : `$env:NOVATECH_COMPTE = "ton-compte"`
-
-Pour publier une nouvelle version, change `1.0` dans `docker-compose.yml`, puis recommence l'étape 2.
+Change `1.0` dans `docker-compose.yml`, puis recommence l'étape 2. Le compte par défaut, `ubuntuvir07`, est écrit dans `novatech.sh` et `novatech.ps1` : change-le aussi si tu publies ailleurs.

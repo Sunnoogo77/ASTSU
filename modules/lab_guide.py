@@ -51,4 +51,6 @@ cd entreprise
 ```
 
 Sous Windows : `.\\novatech.ps1 demarrer`
+
+Ces labs sont des propositions : libre à toi de monter le tien, c'est un excellent exercice.
 """

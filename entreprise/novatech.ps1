@@ -4,8 +4,9 @@ param(
     [Parameter(ValueFromRemainingArguments)][string[]]$Noms = @()
 )
 
-# Compte Docker Hub où sont publiées les images. Vide : elles sont construites sur cette machine.
-if (-not $env:NOVATECH_COMPTE) { $env:NOVATECH_COMPTE = "" }
+# Compte Docker Hub où prendre les images. « local » : elles sont construites sur cette machine.
+$Compte = if ($env:NOVATECH_COMPTE) { $env:NOVATECH_COMPTE } else { "ubuntuvir07" }
+if ($Compte -eq "local") { $Compte = "" }
 $env:NOVATECH_CORRIGE = "0"
 $Source = "https://raw.githubusercontent.com/Sunnoogo77/ASTSU/main/entreprise"
 
@@ -28,7 +29,10 @@ function Stop-WithError($Message) {
 }
 
 function Invoke-Compose {
-    docker compose -f docker-compose.yml @args
+    # La variable du terminal est rétablie ensuite : « local » reste valable d'une commande à l'autre.
+    $Avant = $env:NOVATECH_COMPTE
+    $env:NOVATECH_COMPTE = $Compte
+    try { docker compose -f docker-compose.yml @args } finally { $env:NOVATECH_COMPTE = $Avant }
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -39,16 +43,16 @@ function Initialize-Lab {
     docker info *> $null
     if ($LASTEXITCODE -ne 0) { Stop-WithError "Docker ne répond pas. Démarre Docker Desktop." }
     if (-not (Test-Path docker-compose.yml)) {
-        if (-not $env:NOVATECH_COMPTE) {
-            Stop-WithError "les images ne sont pas encore sur Docker Hub. Clone le dépôt ASTSU et lance ce script depuis le dossier entreprise."
+        if (-not $Compte) {
+            Stop-WithError "pour construire les images toi-même, clone le dépôt ASTSU et lance ce script depuis le dossier entreprise."
         }
         Invoke-WebRequest "$Source/docker-compose.yml" -OutFile docker-compose.yml
     }
 }
 
 function Start-Lab {
-    Write-Host "Démarrage de NovaTech. La première fois, compte plusieurs minutes."
-    if ($env:NOVATECH_COMPTE) {
+    Write-Host "Démarrage de NovaTech. La première fois, compte plusieurs minutes de téléchargement."
+    if ($Compte) {
         Invoke-Compose pull --quiet
         Invoke-Compose up -d --no-build --wait
     } else {
