@@ -4,7 +4,73 @@
 
 ASTSU est un outil éducatif pour les étudiants en cybersécurité. Il scanne un réseau comme le ferait Nmap, puis il **dessine** les appareils trouvés et **explique** chaque résultat : ce qu'est un port, pourquoi telle machine est sans doute une base de données, et ce qu'un défenseur devrait corriger.
 
-![Carte d'un réseau d'entreprise simulé](.img/demo-reseau.png)
+![Démonstration : le menu, la carte du réseau, puis la fiche d'une machine](.img/apercu.gif)
+
+[Aperçu](#aperçu) · [Fonctionnement](#comment-ça-marche) · [Avertissement](#à-lire-avant-de-scanner) · [Installer](#installer) · [Commencer](#commencer) · [Commandes](#toutes-les-commandes-de-scan) · [Lab](#monter-un-lab)
+
+## Aperçu
+
+Toutes ces images sont de vraies captures d'ASTSU.
+
+### Un menu pour débuter
+
+Lance `astsu` sans rien d'autre : pas besoin de connaître les options.
+
+![Menu principal d'ASTSU](.img/menu.png)
+
+### Le réseau dessiné
+
+Chaque type d'appareil a son dessin : routeur, serveurs, Windows, Mac, Linux, téléphones, imprimante, caméra... Ici, `astsu --demo` et son entreprise simulée.
+
+![Carte du réseau simulé, avec un dessin par appareil](.img/reseau.png)
+
+### Un vrai scan, expliqué
+
+`astsu -F` découvre un réseau, identifie chaque machine, puis explique la méthode, le rôle de chacune et ce qu'il faut vérifier en premier. Ici, le [mini-lab Docker](lab/README.md) du projet.
+
+![Scan complet du mini-lab](.img/scan-reel.png)
+
+### La fiche d'une machine
+
+ASTSU ne se contente pas d'affirmer : il donne ses indices, son niveau de confiance, un conseil de défense et la commande Nmap équivalente.
+
+![Fiche détaillée d'une base de données](.img/fiche.png)
+
+### Apprendre et s'entraîner
+
+`astsu --learn` ouvre les cours, `astsu --quiz` les révisions, et `astsu --missions` un premier audit guidé.
+
+![Extrait du cours sur le scan de ports](.img/cours.png)
+
+![Missions : retrouver un service dangereux](.img/missions.png)
+
+### Un garde-fou
+
+Une adresse publique appartient à quelqu'un : ASTSU s'arrête et demande si tu as une autorisation.
+
+![Demande de confirmation avant de scanner une adresse publique](.img/avertissement.png)
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    A[1. Découvrir<br/>Qui est là ?] --> B[2. Tester les ports<br/>Quelles portes sont ouvertes ?]
+    B --> C[3. Lire les services<br/>Quel logiciel répond ?]
+    C --> D[4. Mesurer le TTL<br/>Quel système ?]
+    D --> E[5. Déduire<br/>Quel appareil ?]
+    E --> F[6. Dessiner<br/>et expliquer]
+```
+
+| Étape | Ce que fait ASTSU | Ce qu'il en tire |
+|---|---|---|
+| **1. Découvrir** | Demande « qui a cette adresse ? » avec ARP sur le réseau local. Sans droits administrateur, ou hors de ce réseau, il teste quelques ports TCP, et le ping s'il en a le droit. | La liste des machines allumées |
+| **2. Tester les ports** | Tente une connexion TCP. Une réponse SYN-ACK signifie **ouvert**, un RST signifie **fermé**, le silence signifie sans doute **filtré** par un pare-feu. | L'état de chaque port |
+| **3. Lire les services** | Se connecte aux ports ouverts et lit ce que le logiciel annonce : c'est sa **bannière**. Une réponse en JSON trahit une API. | Le logiciel, souvent sa version |
+| **4. Mesurer le TTL** | Lit le compteur TTL d'une réponse au ping. Il part souvent de 64 sous Linux et macOS, de 128 sous Windows. | La famille du système |
+| **5. Déduire** | Croise ports, bannières, nom, fabricant de la carte réseau et TTL. Chaque indice rapporte des points, et le meilleur total l'emporte. | Le type d'appareil et la confiance |
+| **6. Expliquer** | Dessine le résultat et le commente. | Ce que tu viens d'apprendre |
+
+Chaque étape a son cours : `astsu --learn scan`, `services`, `os`, `reseau`...
 
 ## À lire avant de scanner
 
@@ -61,9 +127,7 @@ Lance `astsu` sans option pour ouvrir le menu, ou suis ce parcours :
 | 5 | `astsu -F` | Scanner ce réseau et identifier chaque appareil |
 | 6 | `astsu --quiz` | Vérifier ce que tu as retenu |
 
-Après un scan de réseau, ASTSU montre aussi comment les machines travaillent sans doute ensemble (site web, API, base de données). Tape ensuite le numéro d'une machine pour ouvrir sa fiche :
-
-![Fiche détaillée d'une base de données](.img/demo-fiche.png)
+Après un scan de réseau, ASTSU montre aussi comment les machines travaillent sans doute ensemble (site web, API, base de données). Tape ensuite le numéro d'une machine pour ouvrir sa fiche.
 
 ## Toutes les commandes de scan
 
