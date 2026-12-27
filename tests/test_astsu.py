@@ -56,22 +56,20 @@ def test_connect_distingue_ouvert_et_ferme():
 
 
 def test_udp_reponse_silence_et_refus():
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+    def udp_socket():
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-        assert scanner.udp_port("127.0.0.1", port, 0.2).state == OPEN_FILTERED
+        return sock
 
+    with udp_socket() as silent:
+        assert scanner.udp_port("127.0.0.1", silent.getsockname()[1], 0.2).state == OPEN_FILTERED
+    with udp_socket() as talkative:
         def answer():
-            _, client = sock.recvfrom(100)  # messages restants du premier essai
-            while True:
-                try:
-                    sock.sendto(b"ok", client)
-                    _, client = sock.recvfrom(100)
-                except OSError:
-                    return
+            _, client = talkative.recvfrom(100)
+            talkative.sendto(b"ok", client)
 
         threading.Thread(target=answer, daemon=True).start()
-        assert scanner.udp_port("127.0.0.1", port, 1).state == OPEN
+        assert scanner.udp_port("127.0.0.1", talkative.getsockname()[1], 1).state == OPEN
     assert scanner.udp_port("127.0.0.1", free_port(socket.SOCK_DGRAM), 1).state == CLOSED
 
 
