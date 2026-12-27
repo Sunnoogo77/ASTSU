@@ -21,6 +21,9 @@ jobs:
   verifier:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # On teste le code de la branche, pas les images déjà publiées.
+    env:
+      NOVATECH_COMPTE: local
     defaults:
       run:
         working-directory: entreprise

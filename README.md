@@ -181,7 +181,9 @@ cd entreprise
 ./novatech.sh analyste
 ```
 
-Les images sont construites sur ta machine. Leur publication sur Docker Hub est en préparation.
+Les images viennent de Docker Hub. Tu peux même [télécharger le script seul](entreprise/README.md#démarrer), sans cloner le dépôt.
+
+Ces deux labs sont des propositions : libre à toi de monter le tien. Le guide de l'entreprise simulée explique aussi [comment la modifier](entreprise/README.md#et-si-tu-montais-le-tien-).
 
 ## Ce qu'ASTSU ne sait pas faire
 

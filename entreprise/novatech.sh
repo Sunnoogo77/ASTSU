@@ -2,8 +2,11 @@
 # NovaTech : une entreprise simulée avec Docker, à auditer avec ASTSU.
 set -euo pipefail
 
-# Compte Docker Hub où sont publiées les images. Vide : elles sont construites sur cette machine.
-export NOVATECH_COMPTE="${NOVATECH_COMPTE:-}"
+# Compte Docker Hub où prendre les images. « local » : elles sont construites sur cette machine.
+export NOVATECH_COMPTE="${NOVATECH_COMPTE:-ubuntuvir07}"
+if [ "$NOVATECH_COMPTE" = local ]; then
+    NOVATECH_COMPTE=""
+fi
 export NOVATECH_CORRIGE=0
 SOURCE="https://raw.githubusercontent.com/Sunnoogo77/ASTSU/main/entreprise"
 
@@ -36,13 +39,13 @@ preparer() {
     docker compose version >/dev/null 2>&1 || erreur "Docker Compose est introuvable. Il est inclus dans Docker Desktop."
     docker info >/dev/null 2>&1 || erreur "Docker ne répond pas. Démarre-le, ou vérifie que tu as le droit de l'utiliser."
     if [ ! -f docker-compose.yml ]; then
-        [ -n "$NOVATECH_COMPTE" ] || erreur "les images ne sont pas encore sur Docker Hub. Clone le dépôt ASTSU et lance ce script depuis le dossier entreprise."
+        [ -n "$NOVATECH_COMPTE" ] || erreur "pour construire les images toi-même, clone le dépôt ASTSU et lance ce script depuis le dossier entreprise."
         curl -fsSL "$SOURCE/docker-compose.yml" -o docker-compose.yml
     fi
 }
 
 demarrer() {
-    echo "Démarrage de NovaTech. La première fois, compte plusieurs minutes."
+    echo "Démarrage de NovaTech. La première fois, compte plusieurs minutes de téléchargement."
     if [ -n "$NOVATECH_COMPTE" ]; then
         compose pull --quiet
         compose up -d --no-build --wait

@@ -19,16 +19,29 @@ Les deux réseaux sont coupés d'Internet et aucun port n'est publié sur ton or
 
 Il faut Docker 25 ou plus récent avec Compose (inclus dans Docker Desktop), environ 3 Go de disque et une connexion Internet la première fois.
 
+Un seul script suffit : il télécharge les images depuis [Docker Hub](https://hub.docker.com/u/ubuntuvir07).
+
+Sous Linux et macOS :
+
 ```bash
-git clone https://github.com/Sunnoogo77/ASTSU.git
-cd ASTSU/entreprise
+mkdir novatech && cd novatech
+curl -O https://raw.githubusercontent.com/Sunnoogo77/ASTSU/main/entreprise/novatech.sh
+chmod +x novatech.sh
 ./novatech.sh demarrer
 ./novatech.sh analyste
 ```
 
-Sous Windows, dans PowerShell, remplace `./novatech.sh` par `.\novatech.ps1`. Si Windows refuse d'exécuter le script : `powershell -ExecutionPolicy Bypass -File .\novatech.ps1 demarrer`.
+Sous Windows, dans PowerShell :
 
-Les images seront bientôt sur Docker Hub : le script suffira alors, sans cloner le dépôt. En attendant, il les construit sur ta machine.
+```powershell
+mkdir novatech; cd novatech
+Invoke-WebRequest https://raw.githubusercontent.com/Sunnoogo77/ASTSU/main/entreprise/novatech.ps1 -OutFile novatech.ps1
+Set-ExecutionPolicy -Scope Process Bypass
+.\novatech.ps1 demarrer
+.\novatech.ps1 analyste
+```
+
+Dans la suite, sous Windows, remplace `./novatech.sh` par `.\novatech.ps1`.
 
 | Commande | Effet |
 |---|---|
@@ -78,6 +91,21 @@ Ta machine est en `.100` dans chaque zone. L'adresse `.1` est l'ordinateur qui h
 
 </details>
 
+## Et si tu montais le tien ?
+
+NovaTech est une proposition, pas un passage obligé. Tu peux construire ton propre lab, avec Docker, VMware ou de vieilles machines : c'est un excellent exercice, et ASTSU fonctionne de la même façon.
+
+Tu peux aussi partir de celui-ci. Clone le dépôt, modifie `docker-compose.yml` ou le dossier `images/`, puis construis tes images au lieu de les télécharger :
+
+```bash
+git clone https://github.com/Sunnoogo77/ASTSU.git
+cd ASTSU/entreprise
+export NOVATECH_COMPTE=local    # PowerShell : $env:NOVATECH_COMPTE = "local"
+./novatech.sh demarrer
+```
+
+Quelques idées : ajouter un serveur, corriger une erreur toi-même, ou en cacher une nouvelle pour un camarade.
+
 ## Ce qui est simulé
 
 Les serveurs sont de vrais logiciels. Windows, le Mac, les téléphones, l'imprimante et la caméra ne tiennent pas dans un conteneur : on en imite ce qu'un scanner voit, c'est-à-dire les ports, le TTL et l'adresse MAC. Leurs ports acceptent la connexion mais ne répondent rien.
@@ -90,4 +118,4 @@ Les données, les personnes et les mots de passe (`lab-...`) sont fictifs. Ne r�
 - **Une machine ne démarre pas** : `./novatech.sh etat`, puis `./novatech.sh journal NOM`.
 - **Repartir de zéro** : `./novatech.sh supprimer`, puis `./novatech.sh demarrer`.
 
-Tu découvres Docker ? Commence par le [mini-lab](../lab/README.md), plus léger. Pour vérifier que tout fonctionne : `docker compose exec -T analyste python3 - < verifier.py`.
+Tu découvres Docker ? Commence par le [mini-lab](../lab/README.md), plus léger. Pour vérifier que tout fonctionne, depuis le dépôt cloné : `docker compose exec -T analyste python3 - < verifier.py`.

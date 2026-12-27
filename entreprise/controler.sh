@@ -3,6 +3,10 @@
 # Échoue si une image contient une clé privée ou un mot de passe oublié, ou une faille grave
 # pour laquelle un correctif existe.
 set -euo pipefail
+# Comme dans novatech.sh, « local » désigne les images construites ici.
+if [ "${NOVATECH_COMPTE:-}" = local ]; then
+    export NOVATECH_COMPTE=""
+fi
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echec=0
